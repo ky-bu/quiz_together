@@ -1,0 +1,88 @@
+First I created the project folder, cahoot. Then I went inside the project folder.
+
+Step 1: Create the environment
+This creates a brand new, isolated environment named kahoot-env and installs Python 3.12 inside it.
+--
+conda create --name cahoot-env python=3.12 -y
+
+
+
+Step 2: Activate it
+Now, activate it just like you usually do. This replaces your base Conda environment with your new project environment.
+--
+conda activate cahoot-env
+--
+(Your terminal prompt should now change from (base) to (cahoot-env)).
+
+
+Step 3: Install your packages
+Now you can install Flask and Flask-SocketIO safely without affecting the rest of your system:
+--
+pip install flask flask-socketio
+
+
+
+Step 4: Write the Python Backend - app.py (Runs on your Laptop)
+This script runs on your laptop, sets up the server, and listens for answers sent from mobile phones. app.py was later rename to app.bak. 
+--
+idle3 -e app.py
+
+
+
+Step 5: Write the Mobile Frontend (templates/player.html)
+This is the file your Python server sends to the phones. The phone's browser reads the HTML to display the buttons and uses standard JavaScript to talk back to your laptop. This file will later be renamed player.html.bak
+
+Step 5.5: I needed to download socketio.min.js.
+--
+mkdir static
+cd static
+wget -c https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js
+
+
+
+Step 6: Re-write the Python Backend (app.py)
+Replace your current app.py with this complete game-state manager. It tracks players, handles a dictionary of questions, and orchestrates the game loop. The first app.py was renamed to app.bak.
+
+app (Copy 2).py: This version shows the correct answer after each question and answer. The ranking is summarized at the end.
+app (Copy).py: This version completes all question and all answered. Then results thereafter.
+
+
+
+Step 7: The Mobile Player Screen (templates/player.html)
+This updates your original client script to support proper lobby tracking and state changes. The original player.html is renamed player.html.bak
+
+
+
+Step 8: The Host Screen (templates/host.html)
+This page stays open on your laptop. It controls the pacing of the game.
+
+host (Copy 2).html: This version shows the correct answer after each question and answer. The ranking is summarized at the end.
+host (Copy).html: This version completes all question and all answered. Then results thereafter.
+ 
+
+
+Step 9:
+The 20-second limit is set in two places in your scripts—one on the Python backend (for game-rule security) and one on the Host HTML frontend (for the visual countdown animation).
+
+Here is exactly where you can find and modify them:
+
+1. On the Python Backend (app.py)
+Inside your handle_next_action() function, look for the threading.Timer initialization line.
+
+# Start a fresh 20-second background thread
+countdown_timer = threading.Timer(20.0, auto_timeout_round)
+
+2. On the Host View (templates/host.html)
+Inside the <script> section of your host file, under the socket.on('show_question_host', ...) listener, look for where the JavaScript counter starts.
+
+// --- START HOST VISUAL TIMER ---
+clearInterval(timerInterval); // Reset any old intervals
+let timeLeft = 20;            // <--- CHANGE THIS LINE
+const timerDisplay = document.getElementById('timer-box');
+timerDisplay.innerText = timeLeft;
+
+3. ⚠️ Important Development Tip: Always make sure the number in app.py (20.0) and the number in host.html (20) match perfectly. If they don't, your visual timer might hit zero before the backend cuts off answers, or vice versa!
+
+
+
+x

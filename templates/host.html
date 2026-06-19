@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pampaquizing Dashboard</title>
+    <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #250850; color: white; padding: 20px; }
+        .btn { background: #33cc33; color: white; font-size: 20px; padding: 15px 30px; border: none; cursor: pointer; border-radius: 5px; font-weight: bold;}
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px; }
+        .choice { padding: 25px; font-size: 24px; border-radius: 8px; color: white; text-align: left; transition: 0.3s; position: relative;}
+        .red { background: #e21b3c; } .blue { background: #1368ce; } .yellow { background: #d89e00; } .green { background: #26890c; }
+        
+        /* Fade style for incorrect choices during reveal */
+        .wrong-answer { opacity: 0.2; transform: scale(0.95); }
+        .correct-answer { border: 5px solid white; box-shadow: 0 0 20px #fff; transform: scale(1.05); }
+        
+        .tally { float: right; font-weight: bold; font-size: 28px; background: rgba(0,0,0,0.3); padding: 2px 15px; border-radius: 10px;}
+    </style>
+</head>
+<body>
+
+    <h1>Pampaquizing Host</h1>
+    <button id="action-btn" class="btn" onclick="triggerAction()">START GAME</button>
+    <hr style="opacity: 0.2; margin: 20px 0;">
+
+    <div id="lobby-view">
+        <h2>Players in Lobby:</h2>
+        <div id="player-list" style="font-size: 24px; font-weight: bold;">(Waiting for players...)</div>
+    </div>
+
+    <div id="game-view" style="display:none;">
+        <h2 id="display-question" style="font-size: 36px;">Question goes here</h2>
+        <h3>Answers Submitted: <span id="answer-count">0</span></h3>
+        
+        <div class="grid">
+            <div id="box-A" class="choice red">▲ <span id="choice-A"></span> <span id="tally-A" class="tally" style="display:none;">0</span></div>
+            <div id="box-B" class="choice blue">◆ <span id="choice-B"></span> <span id="tally-B" class="tally" style="display:none;">0</span></div>
+            <div id="box-C" class="choice yellow">● <span id="choice-C"></span> <span id="tally-C" class="tally" style="display:none;">0</span></div>
+            <div id="box-D" class="choice green">■ <span id="choice-D"></span> <span id="tally-D" class="tally" style="display:none;">0</span></div>
+        </div>
+    </div>
+
+    <div id="end-view" style="display:none;">
+        <h2>🏆 FINAL LEADERBOARD 🏆</h2>
+        <ol id="leaderboard" style="font-size: 28px; list-style-position: inside;"></ol>
+    </div>
+    
+    <div id="timer-box" style="font-size: 48px; font-weight: bold; background: #ff3366; width: 80px; height: 80px; line-height: 80px; border-radius: 50%; margin: 10px auto;">20</div>
+
+    <script>
+        const socket = io();
+        let timerInterval = null; // Holds the visual countdown loop
+
+        function triggerAction() {
+            socket.emit('next_action');
+        }
+
+        socket.on('update_player_list', function(players) {
+            document.getElementById('player-list').innerText = players.map(p => p.name).join(', ');
+        });
+
+        // A new question starts
+        socket.on('show_question_host', function(data) {
+            document.getElementById('lobby-view').style.display = 'none';
+            document.getElementById('game-view').style.display = 'block';
+            document.getElementById('answer-count').innerText = "0";
+            
+            document.getElementById('action-btn').innerText = "SHOW RESULTS";
+            document.getElementById('action-btn').style.background = "#ff9900";
+
+            ['A','B','C','D'].forEach(letter => {
+                const box = document.getElementById(`box-${letter}`);
+                box.className = box.className.replace(' wrong-answer', '').replace(' correct-answer', '');
+                document.getElementById(`tally-${letter}`).style.display = "none";
+            });
+            
+            document.getElementById('display-question').innerText = data.question;
+            document.getElementById('choice-A').innerText = data.choices.A;
+            document.getElementById('choice-B').innerText = data.choices.B;
+            document.getElementById('choice-C').innerText = data.choices.C;
+            document.getElementById('choice-D').innerText = data.choices.D;
+
+            // --- START HOST VISUAL TIMER ---
+            clearInterval(timerInterval); // Reset any old intervals
+            let timeLeft = 20;
+            const timerDisplay = document.getElementById('timer-box');
+            timerDisplay.innerText = timeLeft;
+            timerDisplay.style.background = "#ff3366"; // Reset color
+
+            timerInterval = setInterval(function() {
+                timeLeft--;
+                timerDisplay.innerText = timeLeft;
+                
+                // Change color to warn players when time is running out
+                if (timeLeft <= 5) {
+                    timerDisplay.style.background = "red";
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                }
+            }, 1000);
+        });
+
+        socket.on('update_answer_count', function(data) {
+            document.getElementById('answer-count').innerText = data.count;
+        });
+
+        // The round has ended (via button click OR automatic backend timeout)
+        socket.on('show_results_host', function(data) {
+            clearInterval(timerInterval); // Ensure the visual clock stops ticking immediately
+            document.getElementById('timer-box').innerText = "0";
+
+            document.getElementById('action-btn').innerText = "NEXT QUESTION";
+            document.getElementById('action-btn').style.background = "#33cc33";
+
+            ['A','B','C','D'].forEach(letter => {
+                const box = document.getElementById(`box-${letter}`);
+                const tally = document.getElementById(`tally-${letter}`);
+                tally.innerText = data.counts[letter];
+                tally.style.display = "inline-block";
+
+                if (letter === data.correct) {
+                    box.classList.add('correct-answer');
+                } else {
+                    box.classList.add('wrong-answer');
+                }
+            });
+        });
+
+        // ... (Keep game_over the same) ...
+        socket.on('game_over', function(data) {
+            document.getElementById('game-view').style.display = 'none';
+            document.getElementById('end-view').style.display = 'block';
+            document.getElementById('action-btn').style.display = 'none';
+            const board = document.getElementById('leaderboard');
+            board.innerHTML = data.leaderboard.map(p => `<li>${p.name}: ${p.score} pts</li>`).join('');
+        });
+    </script>
+</body>
+</html>
