@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Quiz Leaderboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #110226;
+            color: white;
+            text-align: center;
+            padding: 40px;
+        }
+        h1 { font-size: 42px; margin-bottom: 10px; color: #ffcc00; }
+        .subtitle { color: #aaa; margin-bottom: 30px; font-size: 18px; }
+        
+        .leaderboard-table {
+            margin: 0 auto;
+            width: 80%;
+            max-width: 600px;
+            border-collapse: collapse;
+            font-size: 24px;
+        }
+        tr {
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 2px solid #250850;
+        }
+        tr:hover { background: rgba(255, 255, 255, 0.1); }
+        th, td { padding: 15px 25px; text-align: left; }
+        th { background: #250850; color: #ffcc00; font-size: 20px; text-transform: uppercase; }
+        
+        .rank { width: 10%; text-align: center; font-weight: bold; }
+        .score { text-align: right; color: #33cc33; font-weight: bold; }
+        
+        /* Top 3 Stylings */
+        .rank-1 { color: #ffd700; font-size: 30px; } /* Gold */
+        .rank-2 { color: #c0c0c0; } /* Silver */
+        .rank-3 { color: #cd7f32; } /* Bronze */
+        
+        .refresh-notice { margin-top: 40px; font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <h1>🏆 Current Rankings 🏆</h1>
+    <p class="subtitle">Refresh this page at any time to see updated standings</p>
+
+    <table class="leaderboard-table">
+        <thead>
+            <tr>
+                <th style="text-align: center;">Rank</th>
+                <th>Player</th>
+                <th style="text-align: right;">Score</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if players %}
+                {% for player in players %}
+                <tr class="rank-{{ loop.index }}">
+                    <td class="rank">
+                        {% if loop.index == 1 %}🥇 
+                        {% elif loop.index == 2 %}🥈 
+                        {% elif loop.index == 3 %}🥉 
+                        {% else %}{{ loop.index }}
+                        {% endif %}
+                    </td>
+                    <td>{{ player.name }}</td>
+                    <td class="score">{{ player.score }} pts</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="3" style="text-align: center; color: gray; font-style: italic;">No players have joined yet!</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <p class="refresh-notice">Press F5 or tap refresh to update</p>
+
+</body>
+</html>
